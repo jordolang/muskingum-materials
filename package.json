@@ -53,13 +53,13 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-hook-form": "^7.54.0",
-    "sanity": "^4.22.0",
+    "sanity": "^7.1.0",
     "sharp": "^0.35.6",
     "stripe": "^17.7.0",
     "tailwind-merge": "^2.0.0",
     "tailwindcss-animate": "^1.0.0",
     "twilio": "^5.13.1",
-    "zod": "^3.24.0",
+    "zod": "^4.6.7",
     "zustand": "^5.0.0"
   },
   "devDependencies": {
