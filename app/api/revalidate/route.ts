@@ -95,7 +95,9 @@ export async function POST(request: NextRequest) {
     }
 
     // Always revalidate the cache tag for tag-backed list pages
-    revalidateTag(data.tag);
+    // Next 16 requires a cache-life profile; expire: 0 purges immediately,
+    // matching the pre-16 behaviour for publish webhooks.
+    revalidateTag(data.tag, { expire: 0 });
 
     // Also revalidate every route in `app/` that actually renders this content
     const paths = getPathsForContent(data.tag, data.slug);

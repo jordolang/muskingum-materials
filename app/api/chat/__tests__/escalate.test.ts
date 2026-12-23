@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import { POST } from '../escalate/route';
+import { NextRequest } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { createLeadFromConversation } from '@/lib/chat-escalation';
@@ -108,7 +109,7 @@ describe('POST /api/chat/escalate', () => {
       buildConversation({ leadId: 'lead-123', escalatedAt: new Date() }) as any
     );
 
-    const request = new Request('http://localhost:3000/api/chat/escalate', {
+    const request = new NextRequest('http://localhost:3000/api/chat/escalate', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -142,7 +143,7 @@ describe('POST /api/chat/escalate', () => {
       reset: Date.now() + 60000,
     });
 
-    const request = new Request('http://localhost:3000/api/chat/escalate', {
+    const request = new NextRequest('http://localhost:3000/api/chat/escalate', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -160,7 +161,7 @@ describe('POST /api/chat/escalate', () => {
   });
 
   it('validates visitor ID format', async () => {
-    const request = new Request('http://localhost:3000/api/chat/escalate', {
+    const request = new NextRequest('http://localhost:3000/api/chat/escalate', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -179,7 +180,7 @@ describe('POST /api/chat/escalate', () => {
   it('returns 404 for non-existent conversation', async () => {
     vi.mocked(prisma.chatConversation.findUnique).mockResolvedValue(null);
 
-    const request = new Request('http://localhost:3000/api/chat/escalate', {
+    const request = new NextRequest('http://localhost:3000/api/chat/escalate', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -200,7 +201,7 @@ describe('POST /api/chat/escalate', () => {
       buildConversation() as any
     );
 
-    const request = new Request('http://localhost:3000/api/chat/escalate', {
+    const request = new NextRequest('http://localhost:3000/api/chat/escalate', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -222,7 +223,7 @@ describe('POST /api/chat/escalate', () => {
   });
 
   it('validates reason enum', async () => {
-    const request = new Request('http://localhost:3000/api/chat/escalate', {
+    const request = new NextRequest('http://localhost:3000/api/chat/escalate', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -257,7 +258,7 @@ describe('POST /api/chat/escalate', () => {
       priority: 'high',
     });
 
-    const request = new Request('http://localhost:3000/api/chat/escalate', {
+    const request = new NextRequest('http://localhost:3000/api/chat/escalate', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -286,7 +287,7 @@ describe('POST /api/chat/escalate', () => {
       priority: 'high',
     });
 
-    const request = new Request('http://localhost:3000/api/chat/escalate', {
+    const request = new NextRequest('http://localhost:3000/api/chat/escalate', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

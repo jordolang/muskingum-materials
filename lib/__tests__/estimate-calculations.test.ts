@@ -5,6 +5,7 @@
  * the graceful degradation behavior when density data is missing.
  */
 
+import { describe, it, expect } from "vitest";
 import {
   calculateConfidenceRange,
   calculateFromDimensions,
