@@ -8,9 +8,10 @@
  * See docs/bundle-isolation.md for context.
  */
 
-import { readFile, stat } from "node:fs/promises";
+import { readFile, readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
+import vm from "node:vm";
 
 const repoRoot = process.cwd();
 const nextDir = path.join(repoRoot, ".next");
@@ -28,14 +29,79 @@ const FORBIDDEN_MARKERS = [
 
 const VERBOSE = process.argv.includes("--verbose") || process.argv.includes("-v");
 
+async function findClientReferenceManifests(dir) {
+  const found = [];
+  let entries;
+  try {
+    entries = await readdir(dir, { withFileTypes: true });
+  } catch {
+    return found;
+  }
+  for (const entry of entries) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      found.push(...(await findClientReferenceManifests(full)));
+    } else if (entry.name.endsWith("_client-reference-manifest.js")) {
+      found.push(full);
+    }
+  }
+  return found;
+}
+
+/**
+ * Next.js 16 no longer writes `app-build-manifest.json`. Rebuild the same
+ * route -> client chunk map from the per-route client reference manifests
+ * (`.next/server/app/**\/*_client-reference-manifest.js`): every chunk that a
+ * route's client components load, plus the shared root main files.
+ */
+async function buildManifestFromClientReferences() {
+  const files = await findClientReferenceManifests(path.join(nextDir, "server", "app"));
+  if (files.length === 0) return null;
+
+  let rootMainFiles = [];
+  try {
+    const buildManifest = JSON.parse(
+      await readFile(path.join(nextDir, "build-manifest.json"), "utf8")
+    );
+    rootMainFiles = buildManifest.rootMainFiles ?? [];
+  } catch {
+    // Root files are shared by every route; without them each route is still
+    // checked against its own chunks.
+  }
+
+  const pages = {};
+  for (const file of files) {
+    const context = { globalThis: {} };
+    vm.createContext(context);
+    vm.runInContext(await readFile(file, "utf8"), context);
+    const manifests = context.globalThis.__RSC_MANIFEST ?? {};
+    for (const [routeKey, manifest] of Object.entries(manifests)) {
+      const chunks = new Set(rootMainFiles);
+      for (const clientModule of Object.values(manifest.clientModules ?? {})) {
+        for (const chunk of clientModule.chunks ?? []) {
+          if (typeof chunk === "string" && chunk.endsWith(".js")) chunks.add(decodeURIComponent(chunk));
+        }
+      }
+      for (const list of Object.values(manifest.entryJSFiles ?? {})) {
+        for (const chunk of list) chunks.add(chunk);
+      }
+      pages[routeKey] = [...chunks];
+    }
+  }
+  return { pages };
+}
+
 async function loadManifest() {
   try {
     const raw = await readFile(manifestPath, "utf8");
     return JSON.parse(raw);
   } catch (error) {
+    const fromClientReferences = await buildManifestFromClientReferences();
+    if (fromClientReferences) return fromClientReferences;
+
     const message = error instanceof Error ? error.message : String(error);
     console.error(
-      `Could not read ${path.relative(repoRoot, manifestPath)}.\n` +
+      `Could not read ${path.relative(repoRoot, manifestPath)} or any client reference manifests.\n` +
         `Run \`npm run build\` before \`npm run analyze:bundle\`.\n` +
         `Underlying error: ${message}`
     );
@@ -105,7 +171,7 @@ async function main() {
 
   if (routeEntries.length === 0) {
     console.error(
-      "No app routes found in app-build-manifest.json. Is this a Next.js App Router build?"
+      "No app routes found in the build manifests. Is this a Next.js App Router build?"
     );
     process.exit(2);
   }
