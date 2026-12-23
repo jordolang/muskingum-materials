@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ```bash
 npm run dev          # Next.js dev server with Turbopack (http://localhost:3000)
 npm run build        # Production build
-npm run lint         # next lint (ESLint with next/core-web-vitals + next/typescript)
+npm run lint         # eslint . (flat config in eslint.config.mjs: next/core-web-vitals + next/typescript)
 
 npm run db:push      # Push prisma/schema.prisma to Neon (uses .env.local via dotenv-cli)
 npm run db:studio    # Open Prisma Studio

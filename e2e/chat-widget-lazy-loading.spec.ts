@@ -7,7 +7,7 @@ import { test, expect } from '@playwright/test';
  * exact value the overlay writes) before navigation and also requests reduced
  * motion — either condition makes the overlay skip mounting entirely.
  */
-test.use({ reducedMotion: 'reduce' });
+test.use({ contextOptions: { reducedMotion: 'reduce' } });
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
