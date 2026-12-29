@@ -60,6 +60,12 @@ export async function sendReviewRequests(): Promise<SendReviewRequestsResult> {
         },
         orderNumber: { notIn: reviewedOrderNumbers },
       },
+      select: {
+        orderNumber: true,
+        name: true,
+        email: true,
+        userId: true,
+      },
       orderBy: { completedAt: "asc" }, // Oldest first
       take: BATCH_SIZE,
     });
